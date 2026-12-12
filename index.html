@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Connection</title>
+<style>
+:root { color-scheme: dark; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #050505; color: #dedede; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; }
+[hidden] { display: none !important; }
+.screen { min-height: 100svh; display: grid; place-items: center; padding: max(28px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+.terminal { width: min(100%, 510px); position: relative; }
+.topline { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #242424; padding-bottom: 18px; margin-bottom: 32px; font-size: 10px; letter-spacing: .16em; color: #818181; }
+.signal { display: inline-flex; align-items: center; gap: 9px; }
+.dot { width: 5px; height: 5px; background: #ef4444; box-shadow: 0 0 9px #ef44442b; }
+.loader { display: inline-block; width: 12px; height: 12px; border: 1px solid #343434; border-top-color: #c4c4c4; animation: spin 1.4s steps(8) infinite; }
+.log { min-height: 246px; font-size: clamp(11px, 2.9vw, 13px); line-height: 1.7; letter-spacing: -.025em; }
+.line { margin: 0 0 17px; overflow-wrap: anywhere; }
+.line::before { content: ">"; color: #575757; margin-right: 10px; }
+.line.warning { color: #ef6464; }
+.line.critical { color: #ff4848; letter-spacing: .06em; font-weight: 700; }
+.cursor { display: inline-block; width: 6px; height: 12px; margin-left: 7px; vertical-align: -2px; background: #aaa; animation: blink 1.2s steps(1) infinite; }
+.progress-label { display: flex; justify-content: space-between; font-size: 10px; letter-spacing: .14em; color: #737373; margin-top: 27px; margin-bottom: 12px; }
+.track { height: 2px; background: #232323; overflow: hidden; }
+.fill { width: 100%; height: 100%; background: #c3c3c3; transform: scaleX(0); transform-origin: left; }
+.breached .fill { background: #e34b4b; }
+.distortion { pointer-events: none; position: fixed; inset: 0; opacity: .1; background: repeating-linear-gradient(0deg, transparent 0px, transparent 3px, #ffffff09 4px); }
+.terminal { animation: interference 3.7s linear infinite; }
+.reveal { width: min(100%, 510px); }
+.reveal .eyebrow { font-size: 10px; color: #858585; letter-spacing: .2em; margin: 0 0 24px; }
+h1 { font-family: system-ui, sans-serif; font-size: clamp(30px, 8.5vw, 46px); line-height: 1.15; font-weight: 600; letter-spacing: -.045em; margin: 0; color: #f1f1f1; }
+.reassurance { font-family: system-ui, sans-serif; font-size: 18px; color: #c0c0c0; margin: 22px 0 0; }
+.note { color: #747474; font-size: 11px; line-height: 1.8; margin-top: 34px; max-width: 360px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes interference { 0%, 91%, 94%, 100% { transform: translateX(0); } 92% { transform: translateX(1px); } 93% { transform: translateX(-1px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } .distortion { display: none; } }
+</style>
+</head>
+<body>
+<main class="screen">
+<section class="terminal" id="terminal" aria-label="Connection status">
+<div class="topline"><span class="signal"><span class="dot"></span> CONNECTION</span><span class="loader" aria-hidden="true"></span></div>
+<div class="log" id="log" role="log" aria-live="off"></div>
+<div class="progress-label"><span id="status">CONNECTING</span><span id="percent">0%</span></div>
+<div class="track" id="progress" role="progressbar" aria-label="Connection progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="fill"></div></div>
+</section>
+<section class="reveal" id="reveal" hidden aria-live="assertive" tabindex="-1">
+<p class="eyebrow">GOT YOU.</p>
+<h1>You’ve been stitched up 😂</h1>
+<p class="reassurance">Nobody hacked you.</p>
+<p class="note">Just a prank. The location was prewritten. This page didn’t access your device or collect your data.</p>
+</section>
+<div class="distortion" id="distortion" aria-hidden="true"></div>
+<noscript><style>.terminal,.distortion { display:none; }</style><p>You’ve been stitched up 😂 Nobody hacked you.</p></noscript>
+</main>
+<script>
+(() => {
+  'use strict';
+  // Every message, including the address, is fictional UI text.
+  // No network requests, storage, permissions, or device APIs are used.
+  const sequence = [
+    [0, 'Establishing connection…', ''],
+    [1600, 'Connection established.', ''],
+    [3000, 'Analysing device…', ''],
+    [4900, 'Location [ Glamis Ct, Bognor Regis PO21 1DR]', ''],
+    [6800, 'Security breach detected.', 'warning'],
+    [8400, 'DEVICE COMPROMISED.', 'critical']
+  ];
+  const terminal = document.getElementById('terminal');
+  const log = document.getElementById('log');
+  const fill = document.getElementById('fill');
+  const progress = document.getElementById('progress');
+  const percent = document.getElementById('percent');
+  const status = document.getElementById('status');
+  const reveal = document.getElementById('reveal');
+  let next = 0;
+  let finished = false;
+  const start = performance.now();
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    terminal.hidden = true;
+    document.getElementById('distortion').hidden = true;
+    reveal.hidden = false;
+    document.title = 'Stitched up 😂';
+    reveal.focus({ preventScroll: true });
+  }
+
+  function frame() {
+    if (finished) return;
+    const elapsed = performance.now() - start;
+    while (next < sequence.length && elapsed >= sequence[next][0]) {
+      const oldCursor = log.querySelector('.cursor');
+      if (oldCursor) oldCursor.remove();
+      const line = document.createElement('p');
+      line.className = 'line ' + sequence[next][2];
+      line.textContent = sequence[next][1];
+      const cursor = document.createElement('span');
+      cursor.className = 'cursor';
+      cursor.setAttribute('aria-hidden', 'true');
+      line.appendChild(cursor);
+      log.appendChild(line);
+      next++;
+    }
+    // Hold 100% briefly before the abrupt reveal at ten seconds.
+    const value = Math.min(100, Math.floor(elapsed / 96));
+    fill.style.transform = 'scaleX(' + value / 100 + ')';
+    percent.textContent = value + '%';
+    progress.setAttribute('aria-valuenow', String(value));
+    status.textContent = elapsed >= 6800 ? 'BREACH DETECTED' : elapsed >= 3000 ? 'ANALYSING' : 'CONNECTING';
+    terminal.classList.toggle('breached', elapsed >= 6800);
+    if (elapsed >= 10000) finish();
+    else requestAnimationFrame(frame);
+  }
+  setTimeout(finish, 10000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && performance.now() - start >= 10000) finish();
+  });
+  frame();
+})();
+</script>
+</body>
+</html>
